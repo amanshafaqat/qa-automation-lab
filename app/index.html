@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>QA Automation Lab</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#020617; color:#e2e8f0; display:grid; place-items:center; min-height:100vh; margin:0; }
+  main { width:min(420px,92vw); background:#0f172a; border:1px solid #155e75; border-radius:16px; padding:28px; }
+  h1 { color:#22d3ee; margin-top:0; } label { display:block; margin:14px 0 6px; }
+  input { width:100%; box-sizing:border-box; padding:11px; border-radius:9px; border:1px solid #334155; background:#020617; color:#fff; }
+  button { margin-top:18px; width:100%; padding:12px; border:0; border-radius:9px; background:#0284c7; color:#fff; font-weight:700; cursor:pointer; }
+  .error { color:#fda4af; min-height:1.2em; } .hidden { display:none; }
+  .card { border:1px solid #164e63; border-radius:12px; padding:16px; margin-top:16px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="login-view">
+    <h1>QA Automation Lab</h1>
+    <p>Demo login for automated tests.</p>
+    <form id="login-form" novalidate>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" />
+      <p class="error" id="email-error"></p>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" />
+      <p class="error" id="password-error"></p>
+      <p class="error" id="form-error" role="alert"></p>
+      <button type="submit">Log in</button>
+    </form>
+    <p>Admin: admin@example.com / Admin123!<br/>User: user@example.com / User123!</p>
+  </section>
+  <section id="dashboard-view" class="hidden">
+    <h1>Dashboard</h1>
+    <p id="welcome"></p>
+    <p>Role: <strong id="role"></strong></p>
+    <div class="card" id="user-panel"><h2>My workspace</h2><p>Visible to every signed-in user.</p></div>
+    <div class="card hidden" id="admin-panel"><h2>Admin panel</h2><p>Only admins can see this.</p></div>
+    <button id="logout" type="button">Log out</button>
+  </section>
+</main>
+<script>
+  const users = [
+    { email: "admin@example.com", password: "Admin123!", role: "admin", name: "Admin Demo" },
+    { email: "user@example.com", password: "User123!", role: "user", name: "User Demo" },
+  ];
+  const $ = (id) => document.getElementById(id);
+  $("login-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    $("email-error").textContent = !email ? "Email is required"
+      : !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) ? "Enter a valid email" : "";
+    $("password-error").textContent = !password ? "Password is required"
+      : password.length < 8 ? "Password must be at least 8 characters" : "";
+    $("form-error").textContent = "";
+    if ($("email-error").textContent || $("password-error").textContent) return;
+    const user = users.find((u) => u.email === email.toLowerCase() && u.password === password);
+    if (!user) { $("form-error").textContent = "Invalid email or password"; return; }
+    $("login-view").classList.add("hidden");
+    $("dashboard-view").classList.remove("hidden");
+    $("welcome").textContent = "Welcome, " + user.name;
+    $("role").textContent = user.role;
+    $("admin-panel").classList.toggle("hidden", user.role !== "admin");
+  });
+  $("logout").addEventListener("click", () => {
+    $("dashboard-view").classList.add("hidden");
+    $("login-view").classList.remove("hidden");
+    $("login-form").reset();
+  });
+</script>
+</body>
+</html>
