@@ -6,6 +6,9 @@
 <img src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white" alt="Vitest" />
 <img src="https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white" alt="Playwright" />
 
+
+**Live demo:** https://qa-automation-lab-xi.vercel.app
+
 </div>
 
 ## Problem
