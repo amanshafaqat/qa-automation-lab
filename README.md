@@ -18,6 +18,10 @@ Login forms are where most web apps get attacked first: weak validation, error m
 ## Features
 
 - Tiny local login app (admin and normal user roles), served by a zero-dependency Node script
+- Working dashboard after login: run 10 built-in QA checks in the browser against the same auth, validation and RBAC rules, with pass/fail list and count
+- Test case tracker: add a test case, mark pass or fail, delete, filter by status, with live stats
+- Bug reports: title, severity and details, saved in browser localStorage, with status change (Open, In progress, Fixed) and delete
+- Admin panel lists demo users and can reset all saved dashboard data
 - Unit tests for auth logic, form validation and RBAC rules
 - Security test suite: XSS payloads, SQL-injection style input, empty/whitespace credentials, generic error behaviour, password never returned
 - Playwright end-to-end tests: admin flow, user flow, wrong password, validation, logout, XSS does not execute, injection does not log in
@@ -36,6 +40,7 @@ qa-automation-lab/
     unit/auth.test.ts       Auth, RBAC and validation unit tests
     unit/security.test.ts   Security-focused unit tests
     e2e/login.spec.ts       Playwright user-flow tests
+    e2e/dashboard.spec.ts   Playwright dashboard tests (checks, test cases, bugs, admin reset)
     e2e/security.spec.ts    Playwright security tests
   playwright.config.ts  Starts the demo server automatically for e2e
   vitest.config.ts      Unit tests only (e2e excluded)
@@ -55,6 +60,11 @@ The logic in `src/` is the source of truth and is unit tested. The demo page mir
 | XSS payloads rejected, no script execution | Yes | Yes |
 | SQL-injection style input | Yes | Yes |
 | Logout flow | No | Yes |
+| Dashboard QA checks run in browser | No | Yes |
+| Test case add, mark pass, filter, stats | No | Yes |
+| Bug report, status change, validation | No | Yes |
+| Admin demo users and data reset | No | Yes |
+| Saved data survives reload (localStorage) | No | Yes |
 
 ## Setup
 
@@ -78,7 +88,7 @@ No environment variables are needed. Demo accounts, local only: `admin@example.c
 
 - Email validation uses a strict allow-list pattern, so payloads containing `<`, `>` or quotes are rejected. A security test caught a weaker regex during development and it was tightened.
 - Login errors are identical for unknown users and wrong passwords, so the form cannot be used to enumerate accounts.
-- The demo page writes messages with `textContent`, never `innerHTML`, so user input is not rendered as markup.
+- The demo page writes messages and saved items with `textContent` and `createElement`, never `innerHTML`, so user input is not rendered as markup. A dashboard e2e test adds a script-tag test case title and checks it shows as text and does not execute.
 - Demo credentials exist only for local testing and must never be reused in a real system.
 
 ## Roadmap

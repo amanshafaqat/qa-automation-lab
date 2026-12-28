@@ -5,17 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>QA Automation Lab</title>
 <style>
-  body { font-family: system-ui, sans-serif; background:#020617; color:#e2e8f0; display:grid; place-items:center; min-height:100vh; margin:0; }
-  main { width:min(420px,92vw); background:#0f172a; border:1px solid #155e75; border-radius:16px; padding:28px; }
-  h1 { color:#22d3ee; margin-top:0; } label { display:block; margin:14px 0 6px; }
-  input { width:100%; box-sizing:border-box; padding:11px; border-radius:9px; border:1px solid #334155; background:#020617; color:#fff; }
-  button { margin-top:18px; width:100%; padding:12px; border:0; border-radius:9px; background:#0284c7; color:#fff; font-weight:700; cursor:pointer; }
-  .error { color:#fda4af; min-height:1.2em; } .hidden { display:none; }
-  .card { border:1px solid #164e63; border-radius:12px; padding:16px; margin-top:16px; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; background:#020617; color:#e2e8f0; display:grid; place-items:center; min-height:100vh; margin:0; padding:20px 0; }
+  main { width:min(440px,94vw); background:#0f172a; border:1px solid #155e75; border-radius:16px; padding:28px; }
+  main.wide { width:min(920px,96vw); }
+  h1 { color:#22d3ee; margin-top:0; } h2 { margin-top:0; font-size:1.15rem; } h3 { margin:0 0 6px; font-size:1rem; }
+  label { display:block; margin:14px 0 6px; }
+  input, select, textarea { width:100%; padding:11px; border-radius:9px; border:1px solid #334155; background:#020617; color:#fff; font:inherit; }
+  textarea { min-height:76px; resize:vertical; }
+  button { margin-top:18px; width:100%; padding:12px; border:0; border-radius:9px; background:#0284c7; color:#fff; font-weight:700; cursor:pointer; font:inherit; }
+  button:hover { background:#0369a1; }
+  button.small { width:auto; margin:0; padding:7px 11px; font-size:.88rem; }
+  button.ghost { background:#164e63; } button.danger { background:#9f1239; }
+  button.pass { background:#15803d; } button.fail { background:#b45309; }
+  .error { color:#fda4af; min-height:1.2em; } .hidden { display:none !important; }
+  .card { border:1px solid #164e63; border-radius:12px; padding:18px; margin-top:16px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:16px; }
+  .stat { border:1px solid #164e63; border-radius:12px; padding:14px; text-align:center; }
+  .stat strong { display:block; font-size:1.6rem; color:#22d3ee; }
+  .stat span { color:#94a3b8; font-size:.85rem; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .item { border:1px solid #1e293b; border-radius:10px; padding:12px; margin-top:10px; }
+  .item p { margin:4px 0 10px; color:#cbd5e1; overflow-wrap:anywhere; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:999px; font-size:.8rem; font-weight:700; background:#334155; }
+  .badge.pass { background:#14532d; color:#bbf7d0; } .badge.fail { background:#7f1d1d; color:#fecaca; }
+  .badge.open { background:#713f12; color:#fde68a; }
+  .muted { color:#94a3b8; } .ok { color:#86efac; } .bad { color:#fda4af; }
+  ul.checks { list-style:none; padding:0; margin:12px 0 0; }
+  ul.checks li { padding:8px 0; border-bottom:1px solid #1e293b; }
+  .item select { width:auto; padding:7px; }
+  @media (max-width:720px) { .grid { grid-template-columns:1fr; } .stats { grid-template-columns:1fr 1fr; } main { padding:20px; } }
 </style>
 </head>
 <body>
-<main>
+<main id="shell">
   <section id="login-view">
     <h1>QA Automation Lab</h1>
     <p>Demo login for automated tests.</p>
@@ -31,12 +55,83 @@
     </form>
     <p>Admin: admin@example.com / Admin123!<br/>User: user@example.com / User123!</p>
   </section>
+
   <section id="dashboard-view" class="hidden">
     <h1>Dashboard</h1>
     <p id="welcome"></p>
     <p>Role: <strong id="role"></strong></p>
-    <div class="card" id="user-panel"><h2>My workspace</h2><p>Visible to every signed-in user.</p></div>
-    <div class="card hidden" id="admin-panel"><h2>Admin panel</h2><p>Only admins can see this.</p></div>
+    <p class="muted">Run real checks, track test cases and report bugs. Your test cases and bugs are saved in this browser.</p>
+
+    <div class="stats" aria-label="QA stats">
+      <div class="stat"><strong id="stat-tests">0</strong><span>Test cases</span></div>
+      <div class="stat"><strong id="stat-passed">0</strong><span>Passed</span></div>
+      <div class="stat"><strong id="stat-failed">0</strong><span>Failed</span></div>
+      <div class="stat"><strong id="stat-bugs">0</strong><span>Open bugs</span></div>
+    </div>
+
+    <div class="card" id="user-panel">
+      <h2>My workspace</h2>
+      <p>Visible to every signed-in user.</p>
+
+      <h3>Run QA checks</h3>
+      <p class="muted">These checks run in your browser against the same login, validation and role rules this page uses.</p>
+      <button id="run-checks" type="button">Run QA checks</button>
+      <p id="check-summary" role="status"></p>
+      <ul class="checks" id="check-results"></ul>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Test cases</h2>
+        <form id="test-form" novalidate>
+          <label for="test-title">Test case title</label>
+          <input id="test-title" type="text" placeholder="Example: Login with valid user" />
+          <label for="test-area">Area</label>
+          <select id="test-area">
+            <option>Login</option><option>Validation</option><option>Roles</option>
+            <option>Security</option><option>Other</option>
+          </select>
+          <p class="error" id="test-error"></p>
+          <button type="submit">Add test case</button>
+        </form>
+        <label for="test-filter">Filter test cases</label>
+        <select id="test-filter">
+          <option value="all">All</option>
+          <option value="pass">Passed</option>
+          <option value="fail">Failed</option>
+          <option value="not-run">Not run</option>
+        </select>
+        <div id="test-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Bug reports</h2>
+        <form id="bug-form" novalidate>
+          <label for="bug-title">Bug title</label>
+          <input id="bug-title" type="text" placeholder="Example: Error message is unclear" />
+          <label for="bug-severity">Severity</label>
+          <select id="bug-severity">
+            <option>Low</option><option selected>Medium</option>
+            <option>High</option><option>Critical</option>
+          </select>
+          <label for="bug-details">Bug details</label>
+          <textarea id="bug-details" placeholder="Steps to reproduce"></textarea>
+          <p class="error" id="bug-error"></p>
+          <button type="submit">Report bug</button>
+        </form>
+        <div id="bug-list"></div>
+      </div>
+    </div>
+
+    <div class="card hidden" id="admin-panel">
+      <h2>Admin panel</h2>
+      <p>Only admins can see this.</p>
+      <h3>Demo users</h3>
+      <div id="admin-users"></div>
+      <button id="reset-data" class="danger" type="button">Reset all saved data</button>
+      <p id="reset-message" role="status"></p>
+    </div>
+
     <button id="logout" type="button">Log out</button>
   </section>
 </main>
@@ -46,27 +141,222 @@
     { email: "user@example.com", password: "User123!", role: "user", name: "User Demo" },
   ];
   const $ = (id) => document.getElementById(id);
+  const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+  function validateLoginForm(email, password) {
+    const errors = {};
+    if (!email.trim()) errors.email = "Email is required";
+    else if (!EMAIL_RE.test(email.trim())) errors.email = "Enter a valid email";
+    if (!password) errors.password = "Password is required";
+    else if (password.length < 8) errors.password = "Password must be at least 8 characters";
+    return errors;
+  }
+  function attemptLogin(email, password) {
+    const user = users.find((u) => u.email === email.trim().toLowerCase() && u.password === password);
+    return user ? { ok: true, role: user.role } : { ok: false, error: "Invalid email or password" };
+  }
+  const canAccessAdmin = (role) => role === "admin";
+
+  // ---------- saved data ----------
+  const TEST_KEY = "qa-lab-test-cases";
+  const BUG_KEY = "qa-lab-bugs";
+  const seedTests = () => [
+    { id: "seed-1", title: "Admin can log in", area: "Login", status: "not-run" },
+    { id: "seed-2", title: "Wrong password shows one generic error", area: "Security", status: "not-run" },
+    { id: "seed-3", title: "Normal user cannot see admin panel", area: "Roles", status: "not-run" },
+  ];
+  function load(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback();
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : fallback();
+    } catch { return fallback(); }
+  }
+  let testCases = load(TEST_KEY, seedTests);
+  let bugs = load(BUG_KEY, () => []);
+  const saveTests = () => localStorage.setItem(TEST_KEY, JSON.stringify(testCases));
+  const saveBugs = () => localStorage.setItem(BUG_KEY, JSON.stringify(bugs));
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+  function el(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function smallButton(text, className, onClick) {
+    const btn = el("button", text, "small " + className);
+    btn.type = "button";
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function renderStats() {
+    $("stat-tests").textContent = String(testCases.length);
+    $("stat-passed").textContent = String(testCases.filter((t) => t.status === "pass").length);
+    $("stat-failed").textContent = String(testCases.filter((t) => t.status === "fail").length);
+    $("stat-bugs").textContent = String(bugs.filter((b) => b.status !== "Fixed").length);
+  }
+
+  function renderTests() {
+    const filter = $("test-filter").value;
+    const list = $("test-list");
+    list.replaceChildren();
+    const shown = testCases.filter((t) => filter === "all" || t.status === filter);
+    if (!shown.length) list.append(el("p", "No test cases here yet.", "muted"));
+    for (const t of shown) {
+      const item = el("div", undefined, "item");
+      const badgeText = t.status === "pass" ? "Passed" : t.status === "fail" ? "Failed" : "Not run";
+      const badge = el("span", badgeText, "badge " + (t.status === "not-run" ? "" : t.status));
+      item.append(el("h3", t.title), el("p", "Area: " + t.area), badge);
+      const row = el("div", undefined, "row");
+      row.style.marginTop = "10px";
+      row.append(
+        smallButton("Mark pass", "pass", () => { t.status = "pass"; saveTests(); renderAll(); }),
+        smallButton("Mark fail", "fail", () => { t.status = "fail"; saveTests(); renderAll(); }),
+        smallButton("Delete", "danger", () => {
+          testCases = testCases.filter((x) => x.id !== t.id); saveTests(); renderAll();
+        }),
+      );
+      item.append(row);
+      list.append(item);
+    }
+  }
+
+  function renderBugs() {
+    const list = $("bug-list");
+    list.replaceChildren();
+    if (!bugs.length) list.append(el("p", "No bugs reported yet.", "muted"));
+    for (const bug of bugs) {
+      const item = el("div", undefined, "item");
+      item.append(el("h3", bug.title));
+      item.append(el("p", "Severity: " + bug.severity));
+      if (bug.details) item.append(el("p", bug.details));
+      const badge = el("span", bug.status, "badge " + (bug.status === "Fixed" ? "pass" : "open"));
+      const row = el("div", undefined, "row");
+      const select = document.createElement("select");
+      select.setAttribute("aria-label", "Bug status for " + bug.title);
+      for (const status of ["Open", "In progress", "Fixed"]) {
+        const option = el("option", status);
+        option.value = status;
+        option.selected = bug.status === status;
+        select.append(option);
+      }
+      select.addEventListener("change", () => { bug.status = select.value; saveBugs(); renderAll(); });
+      row.append(badge, select, smallButton("Delete bug", "danger", () => {
+        bugs = bugs.filter((x) => x.id !== bug.id); saveBugs(); renderAll();
+      }));
+      item.append(row);
+      list.append(item);
+    }
+  }
+
+  function renderAdmin() {
+    const box = $("admin-users");
+    box.replaceChildren();
+    for (const u of users) {
+      const item = el("div", undefined, "item");
+      item.append(el("h3", u.name), el("p", u.email + " - role: " + u.role));
+      box.append(item);
+    }
+  }
+
+  function renderAll() { renderStats(); renderTests(); renderBugs(); }
+
+  // ---------- QA checks ----------
+  $("run-checks").addEventListener("click", () => {
+    const checks = [
+      ["Admin login succeeds", attemptLogin("admin@example.com", "Admin123!").ok === true],
+      ["Normal user login succeeds", attemptLogin("user@example.com", "User123!").ok === true],
+      ["Wrong password is rejected", attemptLogin("admin@example.com", "wrong-password").ok === false],
+      ["Unknown user gets same generic error",
+        attemptLogin("nobody@example.com", "Admin123!").error === attemptLogin("admin@example.com", "wrong-password").error],
+      ["Empty form shows required errors",
+        validateLoginForm("", "").email === "Email is required" && validateLoginForm("", "").password === "Password is required"],
+      ["Bad email format is rejected", validateLoginForm("not-an-email", "Admin123!").email === "Enter a valid email"],
+      ["Short password is rejected",
+        validateLoginForm("user@example.com", "short").password === "Password must be at least 8 characters"],
+      ["XSS payload in email is rejected",
+        validateLoginForm('"><script>alert(1)<\/script>', "Admin123!").email === "Enter a valid email"],
+      ["SQL injection password does not log in", attemptLogin("admin@example.com", "' OR '1'='1").ok === false],
+      ["Only admin role can access admin area", canAccessAdmin("admin") === true && canAccessAdmin("user") === false],
+    ];
+    const list = $("check-results");
+    list.replaceChildren();
+    let passed = 0;
+    for (const [name, ok] of checks) {
+      if (ok) passed += 1;
+      const li = el("li");
+      li.append(el("span", ok ? "PASS " : "FAIL ", ok ? "ok" : "bad"), el("span", name));
+      list.append(li);
+    }
+    $("check-summary").textContent = passed + " of " + checks.length + " checks passed";
+  });
+
+  // ---------- forms ----------
+  $("test-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const title = $("test-title").value.trim();
+    if (!title) { $("test-error").textContent = "Test case title is required"; return; }
+    $("test-error").textContent = "";
+    testCases.unshift({ id: newId(), title, area: $("test-area").value, status: "not-run" });
+    saveTests();
+    $("test-form").reset();
+    renderAll();
+  });
+  $("test-filter").addEventListener("change", renderTests);
+
+  $("bug-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const title = $("bug-title").value.trim();
+    if (!title) { $("bug-error").textContent = "Bug title is required"; return; }
+    $("bug-error").textContent = "";
+    bugs.unshift({
+      id: newId(), title, severity: $("bug-severity").value,
+      details: $("bug-details").value.trim(), status: "Open",
+    });
+    saveBugs();
+    $("bug-form").reset();
+    renderAll();
+  });
+
+  $("reset-data").addEventListener("click", () => {
+    localStorage.removeItem(TEST_KEY);
+    localStorage.removeItem(BUG_KEY);
+    testCases = seedTests();
+    bugs = [];
+    $("check-results").replaceChildren();
+    $("check-summary").textContent = "";
+    $("reset-message").textContent = "Saved data reset.";
+    renderAll();
+  });
+
+  // ---------- login / logout ----------
   $("login-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const email = $("email").value.trim();
     const password = $("password").value;
-    $("email-error").textContent = !email ? "Email is required"
-      : !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) ? "Enter a valid email" : "";
-    $("password-error").textContent = !password ? "Password is required"
-      : password.length < 8 ? "Password must be at least 8 characters" : "";
+    const errors = validateLoginForm(email, password);
+    $("email-error").textContent = errors.email || "";
+    $("password-error").textContent = errors.password || "";
     $("form-error").textContent = "";
-    if ($("email-error").textContent || $("password-error").textContent) return;
+    if (errors.email || errors.password) return;
     const user = users.find((u) => u.email === email.toLowerCase() && u.password === password);
     if (!user) { $("form-error").textContent = "Invalid email or password"; return; }
     $("login-view").classList.add("hidden");
     $("dashboard-view").classList.remove("hidden");
+    $("shell").classList.add("wide");
     $("welcome").textContent = "Welcome, " + user.name;
     $("role").textContent = user.role;
     $("admin-panel").classList.toggle("hidden", user.role !== "admin");
+    renderAdmin();
+    renderAll();
   });
   $("logout").addEventListener("click", () => {
     $("dashboard-view").classList.add("hidden");
     $("login-view").classList.remove("hidden");
+    $("shell").classList.remove("wide");
     $("login-form").reset();
   });
 </script>
