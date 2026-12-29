@@ -28,3 +28,19 @@ test("admin panel stays hidden before login", async ({ page }) => {
   await expect(page.getByText("Admin panel")).toBeHidden();
   await expect(page.getByText("Dashboard")).toBeHidden();
 });
+
+test("login locks after 5 failed attempts, even with the right password", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Email").fill("admin@example.com");
+  for (let i = 0; i < 5; i += 1) {
+    await page.getByLabel("Password").fill("wrong-password");
+    await page.getByRole("button", { name: "Log in" }).click();
+  }
+  await expect(page.getByRole("alert")).toHaveText(
+    /Too many failed attempts\. Try again in \d+ seconds\./,
+  );
+  await page.getByLabel("Password").fill("Admin123!");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("alert")).toHaveText(/Too many failed attempts/);
+  await expect(page.getByText("Admin panel")).toBeHidden();
+});

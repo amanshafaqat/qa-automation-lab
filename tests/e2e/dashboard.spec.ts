@@ -13,7 +13,7 @@ async function login(page: import("@playwright/test").Page, email: string, passw
 test("run QA checks shows pass results and count", async ({ page }) => {
   await login(page, "user@example.com", "User123!");
   await page.getByRole("button", { name: "Run QA checks" }).click();
-  await expect(page.locator("#check-summary")).toHaveText("10 of 10 checks passed");
+  await expect(page.locator("#check-summary")).toHaveText("11 of 11 checks passed");
   await expect(page.getByText("PASS Admin login succeeds")).toBeVisible();
   await expect(page.getByText("PASS SQL injection password does not log in")).toBeVisible();
 });
