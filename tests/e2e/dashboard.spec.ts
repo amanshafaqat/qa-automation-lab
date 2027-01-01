@@ -13,7 +13,7 @@ async function login(page: import("@playwright/test").Page, email: string, passw
 test("run QA checks shows pass results and count", async ({ page }) => {
   await login(page, "user@example.com", "User123!");
   await page.getByRole("button", { name: "Run QA checks" }).click();
-  await expect(page.locator("#check-summary")).toHaveText("11 of 11 checks passed");
+  await expect(page.locator("#check-summary")).toHaveText("12 of 12 checks passed");
   await expect(page.getByText("PASS Admin login succeeds")).toBeVisible();
   await expect(page.getByText("PASS SQL injection password does not log in")).toBeVisible();
 });
@@ -85,4 +85,22 @@ test("saved test cases survive reload after login again", async ({ page }) => {
   await page.getByLabel("Password").fill("User123!");
   await page.getByRole("button", { name: "Log in" }).click();
   await expect(page.getByText("Saved case check")).toBeVisible();
+});
+
+test("export QA report downloads a CSV with test cases and bugs", async ({ page }) => {
+  await login(page, "user@example.com", "User123!");
+  await page.getByLabel("Bug title").fill("=2+2 formula title");
+  await page.getByRole("button", { name: "Report bug" }).click();
+  const downloadPromise = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export QA report (CSV)" }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe("qa-report.csv");
+  await expect(page.locator("#export-message")).toContainText("3 test cases, 1 bugs");
+  const stream = await download.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream) chunks.push(chunk as Buffer);
+  const csv = Buffer.concat(chunks).toString("utf8");
+  expect(csv).toContain("section,title,area_or_severity,status,details");
+  expect(csv).toContain("test_case,Admin can log in,Login,not-run,");
+  expect(csv).toContain("bug,'=2+2 formula title,Medium,Open,");
 });

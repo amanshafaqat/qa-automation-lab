@@ -76,6 +76,8 @@
       <h3>Run QA checks</h3>
       <p class="muted">These checks run in your browser against the same login, validation and role rules this page uses.</p>
       <button id="run-checks" type="button">Run QA checks</button>
+      <button id="export-report" class="ghost" type="button">Export QA report (CSV)</button>
+      <p id="export-message" role="status"></p>
       <p id="check-summary" role="status"></p>
       <ul class="checks" id="check-results"></ul>
     </div>
@@ -190,6 +192,23 @@
     };
   }
   const loginAttempts = makeLoginAttemptTracker();
+
+  // QA report CSV, mirroring src/report.ts. User text is quoted, and a
+  // cell starting with = + - or @ gets an apostrophe so a spreadsheet
+  // reads it as text, not a formula (CSV injection).
+  function escapeCsvCell(value) {
+    let cell = value || "";
+    if (/^[=+\-@\t\r]/.test(cell.trimStart())) cell = "'" + cell;
+    if (/[",\n\r]/.test(cell)) cell = '"' + cell.replace(/"/g, '""') + '"';
+    return cell;
+  }
+  function buildQaReportCsv(cases, bugRows) {
+    const row = (cells) => cells.map(escapeCsvCell).join(",");
+    const lines = [row(["section", "title", "area_or_severity", "status", "details"])];
+    for (const t of cases) lines.push(row(["test_case", t.title, t.area, t.status, ""]));
+    for (const b of bugRows) lines.push(row(["bug", b.title, b.severity, b.status, b.details]));
+    return lines.join("\n") + "\n";
+  }
 
   // ---------- saved data ----------
   const TEST_KEY = "qa-lab-test-cases";
@@ -323,6 +342,10 @@
           t.status("user@example.com", 1000).locked === false &&
           t.status("admin@example.com", 1000 + LOCKOUT_MS).locked === false;
       })()],
+      ["CSV export cannot inject a spreadsheet formula",
+        escapeCsvCell("=2+2") === "'=2+2" && escapeCsvCell("a, b") === '"a, b"' &&
+        buildQaReportCsv([], [{ title: "=cmd", severity: "Low", details: "", status: "Open" }])
+          .includes("bug,'=cmd,Low,Open,")],
     ];
     const list = $("check-results");
     list.replaceChildren();
@@ -334,6 +357,18 @@
       list.append(li);
     }
     $("check-summary").textContent = passed + " of " + checks.length + " checks passed";
+  });
+
+  $("export-report").addEventListener("click", () => {
+    const blob = new Blob([buildQaReportCsv(testCases, bugs)], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "qa-report.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+    $("export-message").textContent =
+      "QA report exported: " + testCases.length + " test cases, " + bugs.length + " bugs.";
   });
 
   // ---------- forms ----------
